@@ -1,0 +1,128 @@
+/* Glow — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #ffffff; /* Page ground. */
+  --surface: #efefef; /* Quiet fill: alternate bands, media placeholders, tag fill. */
+  --fg: #000000; /* All text and icons on bg and surface (18:1 or more). */
+  --fg-muted: #6c6c6c; /* Captions, dates, counters on bg (4.9:1 light, 8:1 dark). In light it is only 4.3:1 on surface: use fg there. */
+  --line: #cccccc; /* Hairlines between rows and cards. Decorative only. */
+  --line-strong: #000000; /* Control edges and heading rules. */
+  --accent: #fe422d; /* Primary button fill, focus ring, status dot, display text 24px and up. On white it reads 3.5:1, so never body text in light; 6:1 on black. */
+  --accent-band: #fc412c; /* Full-width red band that opens or closes a page. Text on it is on-accent. */
+  --on-accent: #000000; /* Text and marks on accent and accent-band (6:1). Never white (3.5:1). */
+  --inverse: #000000; /* Hovered button fill, toast and tooltip ground. */
+  --on-inverse: #ffffff; /* Text on inverse. */
+  --danger: #c8102e; /* Error text and frames on bg (5.9:1 light, 7:1 dark), always with a sentence. Darker than accent so the two never get confused. */
+  --focus: #fe422d; /* 2px focus ring, 2px offset (3.5:1 on white, 6:1 on black). */
+}
+[data-theme="dark"] {
+  --bg: #0b0b0b;
+  --surface: #1a1a1a;
+  --fg: #ffffff;
+  --fg-muted: #a0a0a0;
+  --line: #3a3a3a;
+  --line-strong: #ffffff;
+  --inverse: #ffffff;
+  --on-inverse: #000000;
+  --danger: #ff7a6b;
+}
+:root {
+  --space-1: 8px; /* Label to control, tag gaps. */
+  --space-2: 16px; /* Inside cards; phone gutter. */
+  --space-3: 24px; /* Between nav links. */
+  --space-4: 40px; /* Card padding, desktop gutter. */
+  --space-5: 80px; /* Row gap in feature grids. */
+  --space-6: 120px; /* Section padding. */
+  --space-7: 180px; /* Between major sections. */
+  --radius-none: 0; /* Every component. */
+  --radius-dot: 50%; /* Status and heading dots only. */
+  --stroke-hair: 1px; /* Rules and control frames. */
+  --stroke-focus: 2px; /* Focus ring and error frame. */
+  --font-latin: Inter, Freesentation, Arial, sans-serif;
+  --font-sans: Freesentation, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --text-display-xl: 700 120px/1 var(--font-latin); /* One oversized English line per page. */
+  --text-display: 600 72px/1.1 var(--font-latin); /* English section title beside its Korean name. */
+  --text-numeral: 600 18px/1.2 var(--font-latin); /* Three-digit indexes and counters. */
+  --text-label: 600 14px/1.2 var(--font-latin); /* Buttons, links, nav; uppercase. The tracking is part of the roll-up hover. */
+  --text-lead: 700 32px/1.6 var(--font-sans); /* Opening statement, one or two sentences. */
+  --text-title: 700 22px/1.5 var(--font-sans); /* Card, feature and dialog titles. */
+  --text-body: 500 16px/2 var(--font-sans); /* Running text. */
+  --text-small: 500 14px/1.8 var(--font-sans); /* Meta lines, hints. */
+  --text-caption: 700 12px/1.5 var(--font-sans); /* Korean half of a section heading, field labels. */
+}
+.display-xl {
+  font-family: var(--font-latin);
+  font-size: 120px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.display {
+  font-family: var(--font-latin);
+  font-size: 72px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.numeral {
+  font-family: var(--font-latin);
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-latin);
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.115em;
+}
+.lead {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 1.6;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 2;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.8;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/Inter.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Freesentation";
+  src: url("fonts/FreesentationVF.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}

@@ -1,0 +1,87 @@
+controller:
+  adapter:
+    type: http-server
+    port: ${env.PORT as integer | 8080}
+    base_path: /api
+
+workflows:
+  - id: perform
+    title: Maestro
+    description: Keep the piano parts of a MusicXML score and render them as an expressive piano MIDI with VirtuosoNet.
+    jobs:
+      - id: keep-piano-parts
+        component: piano-part-filter
+        input:
+          score: ${input.score as file;path}
+        output: ${output}
+
+      - id: perform
+        component: virtuoso-net
+        input:
+          score: ${jobs.keep-piano-parts.output}
+          composer: ${input.composer as select/Bach,Balakirev,Beethoven,Brahms,Chopin,Debussy,Glinka,Haydn,Liszt,Mozart,Prokofiev,Rachmaninoff,Ravel,Schubert,Schumann,Scriabin | Chopin}
+          bool_pedal: ${input.bool_pedal as boolean | false}
+          disklavier: ${input.disklavier as boolean | false}
+        output: ${output}
+        depends_on: [ keep-piano-parts ]
+
+    output: ${jobs.perform.output as base64}
+
+  - id: listen
+    title: Maestro Listen
+    description: Render a piano MIDI as audio with sfizz and the Accurate-Salamander grand piano.
+    job:
+      component: piano-renderer
+      input:
+        midi: ${input.midi as file}
+      output: ${output as audio/wav;base64}
+
+components:
+  - id: web
+    type: http-server
+    port: ${env.WEB_PORT as integer | 5173}
+    manage:
+      working_dir: web
+      scripts:
+        install: [ "${env.NPM | npm}", install ]
+        start: [ "${env.NPM | npm}", run, dev, --, --port, "${env.WEB_PORT | 5173}", --strictPort ]
+
+  - id: piano-part-filter
+    type: shell
+    action:
+      command: [ "${env.PYTHON | python}", -I, scripts/keep_piano_parts.py ]
+      stdin: ${input.score as file}
+      timeout: 60.0
+      output: ${result.stdout}
+
+  - id: piano-renderer
+    type: shell
+    action:
+      command: [ "${env.PYTHON | python}", -I, scripts/render_midi.py, --soundbank, "${env.PIANO_SOUNDBANK | vendor/accurate-salamander}" ]
+      stdin: ${input.midi as file}
+      timeout: 1800.0
+      output: ${result.stdout}
+
+  - id: virtuoso-net
+    type: model
+    task: music-performance
+    driver: custom
+    family: virtuoso-net
+    model:
+      repository: dasaem/virtuosonet
+      allow_patterns:
+        - checkpoint_best.pt
+        - han_measnote_gru.yml
+    device: ${env.VIRTUOSO_NET_DEVICE | cuda}
+    max_concurrent_count: ${env.VIRTUOSO_NET_MAX_CONCURRENT_COUNT as integer | 1}
+    runtime:
+      type: virtualenv
+      driver: python
+      path: .venv/virtuoso-net
+    action:
+      score: ${input.score}
+      composer: ${input.composer as text | Chopin}
+      params:
+        bool_pedal: ${input.bool_pedal as boolean | false}
+        disklavier: ${input.disklavier as boolean | false}
+      output: ${result as file}
