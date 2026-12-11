@@ -1,6 +1,6 @@
 [project]
 name = "maestro"
-version = "0.1.4"
+version = "0.1.5"
 description = "Render the piano parts of a MusicXML score as an expressive piano MIDI with VirtuosoNet"
 requires-python = "==3.12.*"
 dependencies = [
