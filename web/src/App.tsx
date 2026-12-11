@@ -79,7 +79,7 @@ export function App({ sessionId }: { sessionId: string }) {
     <div className="console">
       <form ref={formRef} className="pane pane--form" noValidate onSubmit={handleSubmit}>
         <span className="wordmark">Maestro</span>
-        <h1 className="lead page-title">Perform</h1>
+        <h1 className="display-xl page-title">Perform</h1>
         <ScoreField
           inputRef={scoreInputRef}
           score={score}

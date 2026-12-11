@@ -13,6 +13,14 @@ function Roll({ label }: { label: string }) {
   )
 }
 
+function Arrow() {
+  return (
+    <svg className="gl-arrow" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 12L12 4M5.5 4H12v6.5" />
+    </svg>
+  )
+}
+
 interface ActionProps {
   label: string
   href?: string
@@ -33,6 +41,7 @@ function Action({
     return (
       <a className={className} href={href} download={download} onClick={onClick}>
         <Roll label={label} />
+        <Arrow />
       </a>
     )
   }
@@ -45,6 +54,7 @@ function Action({
       onClick={disabled ? undefined : onClick}
     >
       <Roll label={label} />
+      <Arrow />
     </button>
   )
 }
