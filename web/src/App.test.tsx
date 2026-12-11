@@ -29,30 +29,30 @@ describe('App', () => {
   it('lists the composers from the schema and checks the default', async () => {
     render(<App sessionId="session" />)
 
-    const chopin = await screen.findByRole('radio', { name: 'Chopin' })
+    const chopin = await screen.findByRole('radio', { name: '쇼팽' })
 
     expect(chopin).toHaveAttribute('aria-checked', 'true')
     expect(chopin).toHaveAttribute('tabindex', '0')
-    expect(screen.getByRole('radio', { name: 'Bach' })).toHaveAttribute('tabindex', '-1')
+    expect(screen.getByRole('radio', { name: '바흐' })).toHaveAttribute('tabindex', '-1')
   })
 
   it('moves the composer choice and focus with the arrow keys, wrapping around', async () => {
     render(<App sessionId="session" />)
 
-    fireEvent.keyDown(await screen.findByRole('radio', { name: 'Chopin' }), { key: 'ArrowRight' })
-    const liszt = screen.getByRole('radio', { name: 'Liszt' })
+    fireEvent.keyDown(await screen.findByRole('radio', { name: '쇼팽' }), { key: 'ArrowRight' })
+    const liszt = screen.getByRole('radio', { name: '리스트' })
 
     expect(liszt).toHaveAttribute('aria-checked', 'true')
     expect(liszt).toHaveFocus()
 
     fireEvent.keyDown(liszt, { key: 'ArrowDown' })
 
-    expect(screen.getByRole('radio', { name: 'Bach' })).toHaveFocus()
+    expect(screen.getByRole('radio', { name: '바흐' })).toHaveFocus()
   })
 
   it('asks for a score before performing', async () => {
     render(<App sessionId="session" />)
-    await screen.findByRole('radio', { name: 'Chopin' })
+    await screen.findByRole('radio', { name: '쇼팽' })
 
     fireEvent.click(screen.getByRole('button', { name: /연주 만들기/ }))
 

@@ -1,5 +1,7 @@
 import { useRef, type KeyboardEvent } from 'react'
 
+import { composerName, translate } from '../lib/i18n.ts'
+
 const ARROW_STEPS: Record<string, number> = {
   ArrowRight: 1,
   ArrowDown: 1,
@@ -8,8 +10,8 @@ const ARROW_STEPS: Record<string, number> = {
 }
 
 const COMPOSER_MESSAGES = {
-  loading: '스타일 목록을 불러오고 있어요.',
-  failed: '스타일 목록을 불러오지 못했어요.',
+  loading: translate('composer.loading'),
+  failed: translate('composer.failed'),
 } as const
 
 interface ComposerPickerProps {
@@ -40,7 +42,7 @@ export function ComposerPicker({ names, selected, failed, onSelect }: ComposerPi
   return (
     <div className="group">
       <span className="caption" id="composer-label">
-        스타일
+        {translate('composer.label')}
       </span>
       {names.length === 0 ? (
         <p className="small composers__message" aria-live="polite">
@@ -65,7 +67,7 @@ export function ComposerPicker({ names, selected, failed, onSelect }: ComposerPi
               onClick={() => onSelect(name)}
               onKeyDown={(event) => handleKeyDown(event, position)}
             >
-              {name}
+              {composerName(name)}
             </button>
           )
         })}

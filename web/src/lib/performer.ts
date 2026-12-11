@@ -1,5 +1,7 @@
 import * as audio from './audio.ts'
+import { translate } from './i18n.ts'
 import {
+  JOB_IDS,
   LISTEN_RUN_URL,
   buildListenBody,
   buildPerformBody,
@@ -9,6 +11,7 @@ import {
   logFailedResponse,
   performRunUrl,
   readErrorDetail,
+  readTaskId,
   socketUrl,
   type JobStatus,
   type Jobs,
@@ -16,24 +19,27 @@ import {
   type ServerMessage,
 } from './protocol.ts'
 import { scoreStem } from './score.ts'
+import {
+  SETTINGS,
+  STORED_VALUES,
+  readStoredValue,
+  removeSetting,
+  removeStoredValue,
+  writeStoredValue,
+} from './storage.ts'
 
 export const FAILURE_DETAILS = {
-  missingMidi: '연주는 끝났지만 MIDI를 받지 못했어요. 서버 로그를 확인한 뒤 다시 연주를 만드세요.',
-  disconnected: '연주 서버와 연결이 끊겼어요. 서버가 켜져 있는지 확인한 뒤 다시 연주를 만드세요.',
-  unreachable:
-    '연주 서버에 연결하지 못했어요. 프로젝트 폴더에서 model-compose up으로 서버를 띄운 뒤 다시 연주를 만드세요.',
+  missingMidi: translate('failure.missingMidi'),
+  disconnected: translate('failure.disconnected'),
+  unreachable: translate('failure.unreachable'),
 } as const
 
-export const UNREACHABLE_DETAIL =
-  '프로젝트 폴더에서 model-compose up으로 서버를 띄운 뒤 이 페이지를 새로고침하세요.'
+export const UNREACHABLE_DETAIL = translate('unreachable.detail')
 
 export const AUDIO_FAILURE_DETAILS = {
-  unreachable:
-    '연주 서버에 연결하지 못해 피아노 소리로 바꾸지 못했어요. 서버가 켜져 있는지 확인한 뒤 연주를 다시 만드세요. MIDI 파일은 아래에서 받을 수 있어요.',
-  serverFailed:
-    '피아노 소리로 바꾸지 못했어요. 서버 로그를 확인하세요. MIDI 파일은 아래에서 받을 수 있어요.',
-  undecodable:
-    '피아노 소리로 바꾼 WAV를 브라우저에서 읽지 못했어요. 다른 브라우저에서 연주를 다시 만드세요. MIDI 파일은 아래에서 받을 수 있어요.',
+  unreachable: translate('audioFailure.unreachable'),
+  serverFailed: translate('audioFailure.serverFailed'),
+  undecodable: translate('audioFailure.undecodable'),
 } as const
 
 export interface Run {
@@ -45,6 +51,15 @@ export interface Run {
 
 export type AudioState =
   { kind: 'ready'; url: string; levels: number[] } | { kind: 'failed'; detail: string }
+
+type StoredAudio =
+  { kind: 'ready'; wav: Blob; levels: number[] } | { kind: 'failed'; detail: string }
+
+type StoredPerformance =
+  | { phase: 'performing'; request: PerformRequest; jobs: Jobs; taskId: string | null }
+  | { phase: 'listening'; run: Run; midi: Blob }
+  | { phase: 'done'; run: Run; midi: Blob; audio: StoredAudio }
+  | { phase: 'failed'; detail: string }
 
 export type PanelView =
   | { kind: 'idle' }
@@ -61,11 +76,86 @@ export interface PerformerOptions {
 
 export interface Performer {
   perform: (request: PerformRequest) => Promise<void>
+  restore: () => Promise<void>
+  resume: () => Promise<void>
   showIdle: () => void
   showUnreachable: () => void
 }
 
 export const IDLE_VIEW: PanelView = { kind: 'idle' }
+
+const JOB_STATUSES: readonly JobStatus[] = ['waiting', 'running', 'done']
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isJobStatus(value: unknown): value is JobStatus {
+  return (JOB_STATUSES as readonly unknown[]).includes(value)
+}
+
+function isJobs(value: unknown): value is Jobs {
+  return isRecord(value) && JOB_IDS.every((job) => isJobStatus(value[job]))
+}
+
+function isPerformRequest(value: unknown): value is PerformRequest {
+  return (
+    isRecord(value) &&
+    value.score instanceof File &&
+    typeof value.composer === 'string' &&
+    typeof value.boolPedal === 'boolean'
+  )
+}
+
+function isRun(value: unknown): value is Run {
+  return (
+    isRecord(value) &&
+    value.score instanceof File &&
+    typeof value.composer === 'string' &&
+    isJobs(value.jobs) &&
+    isJobStatus(value.listen)
+  )
+}
+
+function isStoredAudio(value: unknown): value is StoredAudio {
+  if (!isRecord(value)) {
+    return false
+  }
+
+  if (value.kind === 'failed') {
+    return typeof value.detail === 'string'
+  }
+
+  return (
+    value.kind === 'ready' &&
+    value.wav instanceof Blob &&
+    Array.isArray(value.levels) &&
+    value.levels.every((level) => typeof level === 'number')
+  )
+}
+
+function isStoredPerformance(value: unknown): value is StoredPerformance {
+  if (!isRecord(value)) {
+    return false
+  }
+
+  switch (value.phase) {
+    case 'performing':
+      return (
+        isPerformRequest(value.request) &&
+        isJobs(value.jobs) &&
+        (value.taskId === null || typeof value.taskId === 'string')
+      )
+    case 'listening':
+      return isRun(value.run) && value.midi instanceof Blob
+    case 'done':
+      return isRun(value.run) && value.midi instanceof Blob && isStoredAudio(value.audio)
+    case 'failed':
+      return typeof value.detail === 'string'
+    default:
+      return false
+  }
+}
 
 function replaceObjectUrl(previous: string | null, blob: Blob): string {
   if (previous) {
@@ -85,6 +175,33 @@ export function createPerformer({
   let socket: WebSocket | null = null
   let midiUrl: string | null = null
   let audioUrl: string | null = null
+  let activeRequest: PerformRequest | null = null
+  let taskId: string | null = null
+  let restored: Extract<StoredPerformance, { phase: 'performing' | 'listening' }> | null = null
+  let leaving = false
+
+  addEventListener('pagehide', () => {
+    leaving = true
+  })
+  addEventListener('pageshow', () => {
+    leaving = false
+  })
+
+  function store(performance: StoredPerformance | null) {
+    if (leaving) {
+      return
+    }
+
+    void (performance
+      ? writeStoredValue(STORED_VALUES.performance, performance)
+      : removeStoredValue(STORED_VALUES.performance))
+  }
+
+  function storePerforming() {
+    if (run && activeRequest) {
+      store({ phase: 'performing', request: activeRequest, jobs: run.jobs, taskId })
+    }
+  }
 
   function show(next: PanelView) {
     view = next
@@ -93,22 +210,42 @@ export function createPerformer({
 
   function showFailure(detail: string) {
     run = null
+    activeRequest = null
+    store({ phase: 'failed', detail })
     show({ kind: 'failed', detail })
   }
 
   function showIdle() {
+    store(null)
     show(IDLE_VIEW)
   }
 
   function showUnreachable() {
+    if (view !== IDLE_VIEW) {
+      return
+    }
+
     run = null
     show({ kind: 'unreachable' })
   }
 
-  function showDone(owner: PanelView, doneRun: Run, midi: Blob, audioState: AudioState) {
+  function audioStateFor(stored: StoredAudio): AudioState {
+    if (stored.kind === 'failed') {
+      return stored
+    }
+
+    audioUrl = replaceObjectUrl(audioUrl, stored.wav)
+    return { kind: 'ready', url: audioUrl, levels: stored.levels }
+  }
+
+  function showDone(owner: PanelView, doneRun: Run, midi: Blob, stored: StoredAudio) {
     if (view !== owner) {
       return
     }
+
+    store({ phase: 'done', run: doneRun, midi, audio: stored })
+
+    const audioState = audioStateFor(stored)
 
     midiUrl = replaceObjectUrl(midiUrl, midi)
     show({
@@ -154,12 +291,16 @@ export function createPerformer({
       return
     }
 
-    if (view !== owner) {
-      return
-    }
+    showDone(owner, doneRun, midi, { kind: 'ready', wav, levels })
+  }
 
-    audioUrl = replaceObjectUrl(audioUrl, wav)
-    showDone(owner, doneRun, midi, { kind: 'ready', url: audioUrl, levels })
+  function startListening(performedRun: Run, midi: Blob) {
+    const listening: Run = { ...performedRun, jobs: jobsWith('done'), listen: 'running' }
+
+    activeRequest = null
+    store({ phase: 'listening', run: listening, midi })
+    show({ kind: 'running', run: listening })
+    void renderAudio(view, listening, midi)
   }
 
   function listen(performedRun: Run, output: unknown) {
@@ -168,10 +309,7 @@ export function createPerformer({
       return
     }
 
-    const listening: Run = { ...performedRun, jobs: jobsWith('done'), listen: 'running' }
-
-    show({ kind: 'running', run: listening })
-    void renderAudio(view, listening, decodeMidi(output))
+    startListening(performedRun, decodeMidi(output))
   }
 
   function handleMessage(message: ServerMessage) {
@@ -187,6 +325,7 @@ export function createPerformer({
 
     if (outcome.kind === 'jobs') {
       run = { ...run, jobs: outcome.jobs }
+      storePerforming()
       show({ kind: 'running', run })
       return
     }
@@ -198,11 +337,19 @@ export function createPerformer({
       return
     }
 
+    if (outcome.kind === 'lost') {
+      if (activeRequest) {
+        void perform(activeRequest)
+      }
+
+      return
+    }
+
     showFailure(outcome.detail)
   }
 
-  function connectSocket(): Promise<void> {
-    const opening = new WebSocket(socketUrl(location, sessionId))
+  function connectSocket(resumedTaskId?: string): Promise<void> {
+    const opening = new WebSocket(socketUrl(location, sessionId, resumedTaskId))
 
     socket = opening
     opening.addEventListener('message', (event: MessageEvent<string>) =>
@@ -225,12 +372,16 @@ export function createPerformer({
   }
 
   async function perform(request: PerformRequest) {
+    activeRequest = request
+    taskId = null
     run = {
       score: request.score,
       composer: request.composer,
       jobs: jobsWith('waiting'),
       listen: 'waiting',
     }
+    removeSetting(SETTINGS.playerPosition)
+    storePerforming()
     show({ kind: 'running', run })
 
     try {
@@ -245,6 +396,14 @@ export function createPerformer({
 
       if (!response.ok) {
         showFailure(await readErrorDetail(response))
+        return
+      }
+
+      const startedTaskId = await readTaskId(response)
+
+      if (activeRequest === request) {
+        taskId = startedTaskId
+        storePerforming()
       }
     } catch (error) {
       console.error(error)
@@ -252,5 +411,77 @@ export function createPerformer({
     }
   }
 
-  return { perform, showIdle, showUnreachable }
+  async function resumeTask(stored: Extract<StoredPerformance, { phase: 'performing' }>) {
+    if (!stored.taskId) {
+      await perform(stored.request)
+      return
+    }
+
+    activeRequest = stored.request
+    taskId = stored.taskId
+    run = {
+      score: stored.request.score,
+      composer: stored.request.composer,
+      jobs: stored.jobs,
+      listen: 'waiting',
+    }
+    show({ kind: 'running', run })
+
+    try {
+      await connectSocket(stored.taskId)
+    } catch (error) {
+      console.error(error)
+      showFailure(FAILURE_DETAILS.unreachable)
+    }
+  }
+
+  async function restore() {
+    try {
+      const stored = await readStoredValue(STORED_VALUES.performance)
+
+      if (stored === undefined || view !== IDLE_VIEW) {
+        return
+      }
+
+      if (!isStoredPerformance(stored)) {
+        console.warn('Stored performance is invalid', stored)
+        await removeStoredValue(STORED_VALUES.performance)
+        return
+      }
+
+      switch (stored.phase) {
+        case 'performing':
+        case 'listening':
+          restored = stored
+          return
+        case 'done':
+          showDone(view, stored.run, stored.midi, stored.audio)
+          return
+        case 'failed':
+          showFailure(stored.detail)
+      }
+    } catch (error) {
+      console.error(error)
+      await removeStoredValue(STORED_VALUES.performance)
+    }
+  }
+
+  async function resume() {
+    const stored = restored
+
+    restored = null
+
+    if (!stored || view !== IDLE_VIEW) {
+      return
+    }
+
+    if (stored.phase === 'performing') {
+      await resumeTask(stored)
+      return
+    }
+
+    startListening(stored.run, stored.midi)
+  }
+
+  return { perform, restore, resume, showIdle, showUnreachable }
 }

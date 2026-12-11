@@ -1,6 +1,7 @@
 import { useState, type DragEvent, type RefObject } from 'react'
 
 import { classes } from '../components/classes.ts'
+import { translate } from '../lib/i18n.ts'
 import { SCORE_ACCEPT, SCORE_MESSAGES } from '../lib/score.ts'
 
 interface ScoreFieldProps {
@@ -35,7 +36,7 @@ export function ScoreField({ inputRef, score, message, onSelect }: ScoreFieldPro
   return (
     <div className="group">
       <span className="caption" id="score-label">
-        악보
+        {translate('score.label')}
       </span>
       <label
         className={classes(

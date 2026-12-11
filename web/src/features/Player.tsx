@@ -2,12 +2,15 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 
 import { classes } from '../components/classes.ts'
 import { formatTime } from '../lib/audio.ts'
+import { translate } from '../lib/i18n.ts'
+import { SETTINGS, readSetting, writeSetting } from '../lib/storage.ts'
 
 const SEEK_SECONDS = 5
 const PLAY_ICON = 'M7 4.5v15l12-7.5z'
 const PAUSE_ICON = 'M6 4.5h4v15H6zM14 4.5h4v15h-4z'
 const PLAYING_EVENTS = ['play', 'pause', 'ended']
 const PROGRESS_EVENTS = ['timeupdate', 'loadedmetadata', 'seeked']
+const POSITION_EVENTS = ['timeupdate', 'seeked', 'pause']
 
 interface Playback {
   paused: boolean
@@ -36,12 +39,25 @@ export function Player({ url, levels, title }: PlayerProps) {
         duration: Number.isFinite(audio.duration) ? audio.duration : 0,
       })
     const events = [...PLAYING_EVENTS, ...PROGRESS_EVENTS]
+    const savePosition = () => writeSetting(SETTINGS.playerPosition, audio.currentTime)
+    const restorePosition = () => {
+      const position = readSetting(SETTINGS.playerPosition)
+
+      if (typeof position === 'number' && position < audio.duration) {
+        audio.currentTime = position
+      }
+
+      POSITION_EVENTS.forEach((name) => audio.addEventListener(name, savePosition))
+    }
 
     audioRef.current = audio
     events.forEach((name) => audio.addEventListener(name, update))
+    audio.addEventListener('loadedmetadata', restorePosition, { once: true })
 
     return () => {
       events.forEach((name) => audio.removeEventListener(name, update))
+      audio.removeEventListener('loadedmetadata', restorePosition)
+      POSITION_EVENTS.forEach((name) => audio.removeEventListener(name, savePosition))
       audio.pause()
       audioRef.current = null
     }
@@ -112,7 +128,7 @@ export function Player({ url, levels, title }: PlayerProps) {
         className="wave"
         tabIndex={0}
         role="slider"
-        aria-label={`${title} 재생 위치`}
+        aria-label={translate('player.position', { title })}
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
         aria-valuenow={Math.round(currentTime)}
@@ -133,7 +149,7 @@ export function Player({ url, levels, title }: PlayerProps) {
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={paused ? PLAY_ICON : PAUSE_ICON} />
           </svg>
-          <span>{paused ? '재생' : '일시정지'}</span>
+          <span>{paused ? translate('player.play') : translate('player.pause')}</span>
         </button>
         <span className="small wave-time">
           {`${formatTime(currentTime)} / ${formatTime(duration)}`}

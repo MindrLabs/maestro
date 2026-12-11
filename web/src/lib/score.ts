@@ -1,9 +1,11 @@
+import { translate } from './i18n.ts'
+
 const SCORE_EXTENSIONS = ['.musicxml', '.mxl', '.xml']
 
 export const SCORE_MESSAGES = {
-  placeholder: '악보를 끌어다 놓거나 눌러서 고르세요',
-  notScore: 'MusicXML 악보가 아니에요. .musicxml, .mxl, .xml 파일을 골라 주세요.',
-  missing: '연주할 MusicXML 악보를 먼저 골라 주세요.',
+  placeholder: translate('score.placeholder'),
+  notScore: translate('score.notScore'),
+  missing: translate('score.missing'),
 } as const
 
 export const SCORE_ACCEPT = SCORE_EXTENSIONS.join(',')

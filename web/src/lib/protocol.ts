@@ -1,3 +1,5 @@
+import { composerName, translate } from './i18n.ts'
+
 export const PERFORM_WORKFLOW_ID = 'perform'
 export const LISTEN_WORKFLOW_ID = 'listen'
 export const JOB_IDS = ['keep-piano-parts', 'perform'] as const
@@ -27,20 +29,21 @@ export type MessageOutcome =
   | { kind: 'jobs'; jobs: Jobs }
   | { kind: 'completed'; output: unknown }
   | { kind: 'failed'; detail: string }
+  | { kind: 'lost' }
 
 export function jobName(job: JobId, composer: string): string {
-  return job === 'perform' ? `${composer} 스타일로 연주하기` : '피아노 파트 남기기'
+  return job === 'perform'
+    ? translate('job.perform', { composer: composerName(composer) })
+    : translate('job.keepPianoParts')
 }
 
 export const JOB_FAILURE_DETAILS: Record<JobId, string> = {
-  'keep-piano-parts':
-    '악보에서 피아노 파트를 고르지 못했어요. 파일이 깨지지 않았는지, 파트별(partwise)로 저장한 MusicXML인지, 음높이가 있는 파트가 들었는지 확인한 뒤 다시 연주를 만드세요.',
-  perform: '고른 스타일로 연주하다가 오류가 났어요. 서버 로그를 확인한 뒤 다시 연주를 만드세요.',
+  'keep-piano-parts': translate('failure.keepPianoParts'),
+  perform: translate('failure.perform'),
 }
 
-export const TASK_FAILURE_DETAIL =
-  '연주를 만들다가 오류가 났어요. 서버 로그를 확인한 뒤 다시 연주를 만드세요.'
-export const TASK_CANCELLATION_DETAIL = '작업이 중간에 멈췄어요. 다시 연주를 만드세요.'
+export const TASK_FAILURE_DETAIL = translate('failure.task')
+export const TASK_CANCELLATION_DETAIL = translate('failure.taskCancelled')
 
 const JOB_STATUSES = new Map<unknown, JobStatus>([
   ['started', 'running'],
@@ -55,12 +58,22 @@ function isJobId(value: unknown): value is JobId {
   return (JOB_IDS as readonly unknown[]).includes(value)
 }
 
+function advanceJobs(jobs: Jobs, job: JobId, status: JobStatus): Jobs {
+  const advanced: Jobs = { ...jobs, [job]: status }
+
+  for (const earlier of JOB_IDS.slice(0, JOB_IDS.indexOf(job))) {
+    advanced[earlier] = 'done'
+  }
+
+  return advanced
+}
+
 function failureDetail(jobs: Jobs, composer: string, status: unknown): string {
   const job = JOB_IDS.find((id) => jobs[id] === 'running')
 
   if (status === 'cancelled') {
     return job
-      ? `${jobName(job, composer)} 단계가 중간에 멈췄어요. 다시 연주를 만드세요.`
+      ? translate('failure.jobCancelled', { job: jobName(job, composer) })
       : TASK_CANCELLATION_DETAIL
   }
 
@@ -76,7 +89,18 @@ export function interpretMessage(
 
   if (message.type === 'job_event' && isJobId(data.job_id)) {
     const status = JOB_STATUSES.get(data.event)
-    return status ? { kind: 'jobs', jobs: { ...jobs, [data.job_id]: status } } : null
+    return status ? { kind: 'jobs', jobs: advanceJobs(jobs, data.job_id, status) } : null
+  }
+
+  if (message.type === 'task_subscribed') {
+    return interpretMessage(jobs, composer, {
+      type: 'task_state',
+      data: data.state as Record<string, unknown> | undefined,
+    })
+  }
+
+  if (message.type === 'error' && data.code === 'TASK_NOT_FOUND') {
+    return { kind: 'lost' }
   }
 
   if (message.type !== 'task_event' && message.type !== 'task_state') {
@@ -98,9 +122,10 @@ export function interpretMessage(
   return null
 }
 
-export function socketUrl(location: Location, sessionId: string): string {
+export function socketUrl(location: Location, sessionId: string, taskId?: string): string {
   const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
-  return `${protocol}://${location.host}/api/ws?session=${sessionId}`
+  const task = taskId ? `&task=${encodeURIComponent(taskId)}` : ''
+  return `${protocol}://${location.host}/api/ws?session=${sessionId}${task}`
 }
 
 export function performRunUrl(sessionId: string): string {
@@ -134,9 +159,14 @@ export function buildListenBody(midi: Blob, stem: string): FormData {
 }
 
 export const RESPONSE_DETAILS = {
-  rejected: '서버가 요청을 받아들이지 않았어요. 고른 악보와 옵션을 확인한 뒤 다시 연주를 만드세요.',
-  serverFailed: '연주 서버에서 오류가 났어요. 서버 로그를 확인한 뒤 다시 연주를 만드세요.',
+  rejected: translate('failure.rejected'),
+  serverFailed: translate('failure.serverFailed'),
 } as const
+
+export async function readTaskId(response: Response): Promise<string | null> {
+  const state = (await response.json().catch(() => null)) as { task_id?: unknown } | null
+  return typeof state?.task_id === 'string' ? state.task_id : null
+}
 
 export async function logFailedResponse(response: Response) {
   const body = await response.text().catch(() => '')

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { Button, DangerNotice, Feature, MoreLink } from '../components/Glow.tsx'
+import { composerName, translate } from '../lib/i18n.ts'
 import { JOB_IDS, jobName, type JobStatus } from '../lib/protocol.ts'
 import { UNREACHABLE_DETAIL, type AudioState, type PanelView, type Run } from '../lib/performer.ts'
 import { Player } from './Player.tsx'
@@ -13,11 +14,11 @@ interface PanelProps {
 }
 
 const PANEL_LEADS: Record<PanelView['kind'], string> = {
-  idle: '악보를 연주한 MIDI로 바꿔요.',
-  running: '연주를 만들고 있어요.',
-  done: '연주를 만들었어요.',
-  failed: '연주를 만들지 못했어요.',
-  unreachable: '연주 서버에 연결하지 못했어요.',
+  idle: translate('panel.lead.idle'),
+  running: translate('panel.lead.running'),
+  done: translate('panel.lead.done'),
+  failed: translate('panel.lead.failed'),
+  unreachable: translate('panel.lead.unreachable'),
 }
 
 interface PanelButtonProps {
@@ -39,28 +40,28 @@ function IdleBody() {
     <>
       <Feature
         number="001"
-        title="피아노 파트만 남겨요"
-        body="피아노 파트만 남기고 나머지 악기를 빼요. 피아노 파트가 없으면 건반 파트를, 건반 파트도 없으면 멜로디 파트를 남겨요."
+        title={translate('panel.feature.keep.title')}
+        body={translate('panel.feature.keep.body')}
       />
       <Feature
         number="002"
-        title="사람처럼 연주해요"
-        body="고른 스타일에 맞춰 VirtuosoNet이 템포, 셈여림, 페달을 붙여요."
+        title={translate('panel.feature.perform.title')}
+        body={translate('panel.feature.perform.body')}
         className="feature--ruled"
       />
       <Feature
         number="003"
-        title="WAV와 MIDI로 받아요"
-        body="끝나면 이 자리에서 연주를 들어 보고 WAV와 MIDI 파일로 받을 수 있어요."
+        title={translate('panel.feature.download.title')}
+        body={translate('panel.feature.download.body')}
       />
     </>
   )
 }
 
 const STATUS_WORDS: Record<JobStatus, string> = {
-  waiting: '대기',
-  running: '진행 중',
-  done: '완료',
+  waiting: translate('job.status.waiting'),
+  running: translate('job.status.running'),
+  done: translate('job.status.done'),
 }
 
 function JobRow({ name, status }: { name: string; status: JobStatus }) {
@@ -82,9 +83,9 @@ function RunningBody({ run }: { run: Run }) {
         {JOB_IDS.map((job) => (
           <JobRow key={job} name={jobName(job, run.composer)} status={run.jobs[job]} />
         ))}
-        <JobRow name="피아노 소리로 바꾸기" status={run.listen} />
+        <JobRow name={translate('job.listen')} status={run.listen} />
       </ol>
-      <p className="small panel-text">이 창을 닫지 마세요. 악보 길이에 따라 몇 분 걸려요.</p>
+      <p className="small panel-text">{translate('panel.running.note')}</p>
     </>
   )
 }
@@ -109,7 +110,9 @@ function DoneBody({ view, onAnotherScore }: DoneBodyProps) {
     <>
       <div className="result-file">
         <span className="title result-file__name">{stem}</span>
-        <span className="small">{`${composer} 스타일로 연주했어요.`}</span>
+        <span className="small">
+          {translate('panel.done.summary', { composer: composerName(composer) })}
+        </span>
       </div>
       <div className="result-player">
         <AudioPlayer audio={audio} stem={stem} />
@@ -117,7 +120,7 @@ function DoneBody({ view, onAnotherScore }: DoneBodyProps) {
       <div className="result-actions">
         {audio.kind === 'ready' ? (
           <Button
-            label="WAV 받기"
+            label={translate('panel.done.wav')}
             variant="inverse"
             size="lg"
             href={audio.url}
@@ -125,8 +128,8 @@ function DoneBody({ view, onAnotherScore }: DoneBodyProps) {
           />
         ) : null}
         <div className="result-links">
-          <MoreLink label="MIDI 받기" href={midiUrl} download={`${stem}.mid`} />
-          <MoreLink label="다른 악보 고르기" onClick={onAnotherScore} />
+          <MoreLink label={translate('panel.done.midi')} href={midiUrl} download={`${stem}.mid`} />
+          <MoreLink label={translate('panel.done.anotherScore')} onClick={onAnotherScore} />
         </div>
       </div>
     </>
@@ -142,7 +145,7 @@ function PanelBody({ view, onAnotherScore }: Pick<PanelProps, 'view' | 'onAnothe
     case 'done':
       return <DoneBody view={view} onAnotherScore={onAnotherScore} />
     case 'failed':
-      return <DangerNotice status="오류" title={view.detail} body="" />
+      return <DangerNotice status={translate('panel.failed.status')} title={view.detail} body="" />
     case 'unreachable':
       return <p className="small panel-text">{UNREACHABLE_DETAIL}</p>
   }
@@ -154,10 +157,18 @@ function PanelAction({ view, canPerform, onPerform }: Omit<PanelProps, 'onAnothe
   }
 
   if (view.kind === 'unreachable') {
-    return <PanelButton label="페이지 새로고침" onClick={() => location.reload()} />
+    return (
+      <PanelButton label={translate('panel.action.reload')} onClick={() => location.reload()} />
+    )
   }
 
-  return <PanelButton label="연주 만들기" disabled={!canPerform} onClick={onPerform} />
+  return (
+    <PanelButton
+      label={translate('panel.action.perform')}
+      disabled={!canPerform}
+      onClick={onPerform}
+    />
+  )
 }
 
 export function Panel({ view, canPerform, onPerform, onAnotherScore }: PanelProps) {

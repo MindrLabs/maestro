@@ -33,7 +33,7 @@ describe('interpretMessage', () => {
     })
     expect(finished).toEqual({
       kind: 'jobs',
-      jobs: { 'keep-piano-parts': 'waiting', perform: 'done' },
+      jobs: { 'keep-piano-parts': 'done', perform: 'done' },
     })
   })
 
