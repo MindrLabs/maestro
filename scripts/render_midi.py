@@ -15,7 +15,7 @@ from pysfizz import _sfizz
 
 SOUNDBANK_URL = (
     "https://archive.org/download/"
-    "httpswww.ir.isas.jaxa.jpcyamauchaccuratesalamander/"
+    "httpswww.ir.isas.jaxa.jpcyamauchaccuratesalamander/old/"
     "AccurateSalamanderGrandPianoV6.2e_48khz24bit_flac.zip"
 )
 SOUNDBANK_PARTS = ("48khz24bit/", "sfz_live/", "README.txt")
