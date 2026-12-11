@@ -38,7 +38,7 @@ class FakeWebSocket extends EventTarget {
 }
 
 const score = new File(['<score/>'], 'etude.musicxml')
-const request = { score, composer: 'Chopin', boolPedal: false, disklavier: true }
+const request = { score, composer: 'Chopin', boolPedal: true }
 
 function setup(readLoudness = vi.fn(async () => [0.5, 1])) {
   const views: PanelView[] = []
@@ -98,7 +98,7 @@ describe('createPerformer', () => {
     expect(url).toBe('/api/workflows/runs?session_id=session')
     expect(init.method).toBe('POST')
     expect(body.get('input[composer]')).toBe('Chopin')
-    expect(body.get('input[disklavier]')).toBe('true')
+    expect(body.get('input[bool_pedal]')).toBe('true')
     expect(latest()).toEqual({
       kind: 'running',
       run: {

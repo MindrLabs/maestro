@@ -58,7 +58,6 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 | `score` | A `.musicxml`, `.mxl` or `.xml` score file. The workflow keeps its piano parts, or the keyboard parts or one melody part when there is none, and plays them. | `perform` | ✗ |
 | `composer` | One of `Bach`, `Balakirev`, `Beethoven`, `Brahms`, `Chopin`, `Debussy`, `Glinka`, `Haydn`, `Liszt`, `Mozart`, `Prokofiev`, `Rachmaninoff`, `Ravel`, `Schubert`, `Schumann` and `Scriabin`, default `Chopin`. | `perform` | ✓ |
 | `bool_pedal` | When on, the workflow records the pedal only as pressed or released. Default `false`. | `perform` | ✓ |
-| `disklavier` | When on, the workflow makes MIDI for playback on a Disklavier. Default `false`. | `perform` | ✓ |
 | `midi` | The MIDI file to turn into piano sound. | `listen` | ✗ |
 
 | Response | Description |

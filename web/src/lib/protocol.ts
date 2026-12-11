@@ -15,7 +15,6 @@ export interface PerformRequest {
   score: File
   composer: string
   boolPedal: boolean
-  disklavier: boolean
 }
 
 export interface SchemaVariable {
@@ -120,7 +119,6 @@ export function buildPerformBody(request: PerformRequest): FormData {
   body.append('input[score]', request.score)
   body.append('input[composer]', request.composer)
   body.append('input[bool_pedal]', String(request.boolPedal))
-  body.append('input[disklavier]', String(request.disklavier))
 
   return body
 }

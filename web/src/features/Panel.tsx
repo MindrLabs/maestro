@@ -20,6 +20,14 @@ const PANEL_LEADS: Record<PanelView['kind'], string> = {
   unreachable: '연주 서버에 연결하지 못했어요.',
 }
 
+function panelLead(view: PanelView): string {
+  if (view.kind === 'done' && view.audio.kind === 'rendering') {
+    return PANEL_LEADS.running
+  }
+
+  return PANEL_LEADS[view.kind]
+}
+
 interface PanelButtonProps {
   label: string
   disabled?: boolean
@@ -180,7 +188,7 @@ export function Panel({ view, canPerform, onPerform, onAnotherScore }: PanelProp
     <aside className="pane pane--panel">
       <div className="panel-body">
         <p ref={leadRef} className="lead panel-text" tabIndex={-1} aria-live="polite">
-          {PANEL_LEADS[view.kind]}
+          {panelLead(view)}
         </p>
         <PanelBody view={view} onAnotherScore={onAnotherScore} />
       </div>

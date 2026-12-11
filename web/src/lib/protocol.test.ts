@@ -107,7 +107,7 @@ describe('interpretMessage', () => {
 describe('request bodies', () => {
   it('sends the perform workflow fields the server expects', () => {
     const score = new File(['<score/>'], 'etude.musicxml')
-    const body = buildPerformBody({ score, composer: 'Liszt', boolPedal: true, disklavier: false })
+    const body = buildPerformBody({ score, composer: 'Liszt', boolPedal: true })
 
     expect(body.get('workflow_id')).toBe('perform')
     expect(body.get('wait_for_completion')).toBe('false')
@@ -115,7 +115,6 @@ describe('request bodies', () => {
     expect((body.get('input[score]') as File).name).toBe('etude.musicxml')
     expect(body.get('input[composer]')).toBe('Liszt')
     expect(body.get('input[bool_pedal]')).toBe('true')
-    expect(body.get('input[disklavier]')).toBe('false')
   })
 
   it('sends the listen workflow fields with the MIDI named after the score', () => {

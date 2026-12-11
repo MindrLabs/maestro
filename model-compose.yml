@@ -21,7 +21,6 @@ workflows:
           score: ${jobs.keep-piano-parts.output}
           composer: ${input.composer as select/Bach,Balakirev,Beethoven,Brahms,Chopin,Debussy,Glinka,Haydn,Liszt,Mozart,Prokofiev,Rachmaninoff,Ravel,Schubert,Schumann,Scriabin | Chopin}
           bool_pedal: ${input.bool_pedal as boolean | false}
-          disklavier: ${input.disklavier as boolean | false}
         output: ${output}
         depends_on: [ keep-piano-parts ]
 
@@ -83,5 +82,4 @@ components:
       composer: ${input.composer as text | Chopin}
       params:
         bool_pedal: ${input.bool_pedal as boolean | false}
-        disklavier: ${input.disklavier as boolean | false}
       output: ${result as file}

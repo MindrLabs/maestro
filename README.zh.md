@@ -58,7 +58,6 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 | `score` | `.musicxml`、`.mxl`、`.xml` 乐谱文件。只演奏其中的钢琴声部，没有时演奏键盘或旋律声部。 | `perform` | ✗ |
 | `composer` | `Bach`、`Balakirev`、`Beethoven`、`Brahms`、`Chopin`、`Debussy`、`Glinka`、`Haydn`、`Liszt`、`Mozart`、`Prokofiev`、`Rachmaninoff`、`Ravel`、`Schubert`、`Schumann`、`Scriabin` 之一，默认值 `Chopin`。 | `perform` | ✓ |
 | `bool_pedal` | 开启后踏板只记录踩下或松开。默认值 `false`。 | `perform` | ✓ |
-| `disklavier` | 开启后生成用于 Disklavier 播放的 MIDI。默认值 `false`。 | `perform` | ✓ |
 | `midi` | 要转成钢琴声音的 MIDI 文件。 | `listen` | ✗ |
 
 | 响应 | 说明 |

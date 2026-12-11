@@ -58,7 +58,6 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 | `score` | `.musicxml`·`.mxl`·`.xml` 악보 파일입니다. 피아노 파트만 남겨 연주하고 없으면 건반 악기나 멜로디 파트를 연주합니다. | `perform` | ✗ |
 | `composer` | `Bach`·`Balakirev`·`Beethoven`·`Brahms`·`Chopin`·`Debussy`·`Glinka`·`Haydn`·`Liszt`·`Mozart`·`Prokofiev`·`Rachmaninoff`·`Ravel`·`Schubert`·`Schumann`·`Scriabin` 중 하나이고 기본값은 `Chopin`입니다. | `perform` | ✓ |
 | `bool_pedal` | 켜면 페달을 밟았는지 뗐는지만 기록합니다. 기본값은 `false`입니다. | `perform` | ✓ |
-| `disklavier` | 켜면 Disklavier로 재생할 MIDI를 만듭니다. 기본값은 `false`입니다. | `perform` | ✓ |
 | `midi` | 피아노 소리로 바꿀 MIDI 파일입니다. | `listen` | ✗ |
 
 | 응답 | 설명 |

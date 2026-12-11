@@ -12,7 +12,6 @@ export function App({ sessionId }: { sessionId: string }) {
   const formRef = useRef<HTMLFormElement>(null)
   const scoreInputRef = useRef<HTMLInputElement>(null)
   const pedalId = useId()
-  const disklavierId = useId()
   const [view, setView] = useState<PanelView>(IDLE_VIEW)
   const [performer] = useState(() => createPerformer({ sessionId, onView: setView }))
   const [score, setScore] = useState<File | null>(null)
@@ -21,7 +20,6 @@ export function App({ sessionId }: { sessionId: string }) {
   const [composer, setComposer] = useState<string | null>(null)
   const [composersFailed, setComposersFailed] = useState(false)
   const [boolPedal, setBoolPedal] = useState(false)
-  const [disklavier, setDisklavier] = useState(false)
 
   useEffect(() => {
     loadComposerChoices()
@@ -65,7 +63,7 @@ export function App({ sessionId }: { sessionId: string }) {
       return
     }
 
-    void performer.perform({ score, composer, boolPedal, disklavier })
+    void performer.perform({ score, composer, boolPedal })
   }
 
   function handleAnotherScore() {
@@ -99,13 +97,6 @@ export function App({ sessionId }: { sessionId: string }) {
             name="bool_pedal"
             checked={boolPedal}
             onChange={(event) => setBoolPedal(event.target.checked)}
-          />
-          <Checkbox
-            id={disklavierId}
-            label="Disklavier로 재생할 MIDI 만들기"
-            name="disklavier"
-            checked={disklavier}
-            onChange={(event) => setDisklavier(event.target.checked)}
           />
         </div>
       </form>
