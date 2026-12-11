@@ -105,6 +105,7 @@ describe('createPerformer', () => {
         score,
         composer: 'Chopin',
         jobs: { 'keep-piano-parts': 'waiting', perform: 'waiting' },
+        listen: 'waiting',
       },
     })
   })
@@ -130,7 +131,7 @@ describe('createPerformer', () => {
     })
   })
 
-  it('shows the done MIDI and renders it with the listen workflow', async () => {
+  it('keeps running while the listen workflow renders the MIDI, then shows it done', async () => {
     const readLoudness = vi.fn(async () => [0.5, 1])
     const { performer, latest } = setup(readLoudness)
     const socket = await startRun(performer)
@@ -139,20 +140,28 @@ describe('createPerformer', () => {
     socket.receive({ type: 'task_state', data: { status: 'completed', output: btoa('MThd') } })
 
     expect(latest()).toEqual({
-      kind: 'done',
-      stem: 'etude',
-      composer: 'Chopin',
-      midiUrl: 'blob:1',
-      audio: { kind: 'rendering' },
+      kind: 'running',
+      run: {
+        score,
+        composer: 'Chopin',
+        jobs: { 'keep-piano-parts': 'done', perform: 'done' },
+        listen: 'running',
+      },
     })
 
-    await vi.waitFor(() => expect(latest()).toMatchObject({ audio: { kind: 'ready' } }))
+    await vi.waitFor(() => expect(latest()).toMatchObject({ kind: 'done' }))
 
     const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit]
 
     expect(url).toBe('/api/workflows/runs')
     expect((init.body as FormData).get('workflow_id')).toBe('listen')
-    expect(latest()).toMatchObject({ audio: { kind: 'ready', url: 'blob:2', levels: [0.5, 1] } })
+    expect(latest()).toEqual({
+      kind: 'done',
+      stem: 'etude',
+      composer: 'Chopin',
+      midiUrl: 'blob:2',
+      audio: { kind: 'ready', url: 'blob:1', levels: [0.5, 1] },
+    })
   })
 
   it('ignores messages once the run is done', async () => {

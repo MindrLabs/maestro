@@ -47,8 +47,8 @@ const JOB_STATUSES = new Map<unknown, JobStatus>([
   ['completed', 'done'],
 ])
 
-export function waitingJobs(): Jobs {
-  return Object.fromEntries(JOB_IDS.map((job) => [job, 'waiting'])) as Jobs
+export function jobsWith(status: JobStatus): Jobs {
+  return Object.fromEntries(JOB_IDS.map((job) => [job, status])) as Jobs
 }
 
 function isJobId(value: unknown): value is JobId {

@@ -5,11 +5,12 @@ import {
   buildPerformBody,
   decodeMidi,
   interpretMessage,
+  jobsWith,
   logFailedResponse,
   performRunUrl,
   readErrorDetail,
   socketUrl,
-  waitingJobs,
+  type JobStatus,
   type Jobs,
   type PerformRequest,
   type ServerMessage,
@@ -39,12 +40,11 @@ export interface Run {
   score: File
   composer: string
   jobs: Jobs
+  listen: JobStatus
 }
 
 export type AudioState =
-  | { kind: 'rendering' }
-  | { kind: 'ready'; url: string; levels: number[] }
-  | { kind: 'failed'; detail: string }
+  { kind: 'ready'; url: string; levels: number[] } | { kind: 'failed'; detail: string }
 
 export type PanelView =
   | { kind: 'idle' }
@@ -105,22 +105,30 @@ export function createPerformer({
     show({ kind: 'unreachable' })
   }
 
-  function setAudio(owner: PanelView, audioState: AudioState) {
-    if (view !== owner || owner.kind !== 'done') {
+  function showDone(owner: PanelView, doneRun: Run, midi: Blob, audioState: AudioState) {
+    if (view !== owner) {
       return
     }
 
-    show({ ...owner, audio: audioState })
+    midiUrl = replaceObjectUrl(midiUrl, midi)
+    show({
+      kind: 'done',
+      stem: scoreStem(doneRun.score),
+      composer: doneRun.composer,
+      midiUrl,
+      audio: audioState,
+    })
   }
 
-  async function renderAudio(owner: PanelView, midi: Blob, stem: string) {
-    const showAudioFailure = (detail: string) => setAudio(owner, { kind: 'failed', detail })
+  async function renderAudio(owner: PanelView, doneRun: Run, midi: Blob) {
+    const showAudioFailure = (detail: string) =>
+      showDone(owner, doneRun, midi, { kind: 'failed', detail })
     let wav: Blob
 
     try {
       const response = await fetch(LISTEN_RUN_URL, {
         method: 'POST',
-        body: buildListenBody(midi, stem),
+        body: buildListenBody(midi, scoreStem(doneRun.score)),
       })
 
       if (!response.ok) {
@@ -151,27 +159,19 @@ export function createPerformer({
     }
 
     audioUrl = replaceObjectUrl(audioUrl, wav)
-    setAudio(owner, { kind: 'ready', url: audioUrl, levels })
+    showDone(owner, doneRun, midi, { kind: 'ready', url: audioUrl, levels })
   }
 
-  function showDone(doneRun: Run, output: unknown) {
+  function listen(performedRun: Run, output: unknown) {
     if (typeof output !== 'string' || !output) {
       showFailure(FAILURE_DETAILS.missingMidi)
       return
     }
 
-    const midi = decodeMidi(output)
-    const stem = scoreStem(doneRun.score)
+    const listening: Run = { ...performedRun, jobs: jobsWith('done'), listen: 'running' }
 
-    midiUrl = replaceObjectUrl(midiUrl, midi)
-    show({
-      kind: 'done',
-      stem,
-      composer: doneRun.composer,
-      midiUrl,
-      audio: { kind: 'rendering' },
-    })
-    void renderAudio(view, midi, stem)
+    show({ kind: 'running', run: listening })
+    void renderAudio(view, listening, decodeMidi(output))
   }
 
   function handleMessage(message: ServerMessage) {
@@ -192,9 +192,9 @@ export function createPerformer({
     }
 
     if (outcome.kind === 'completed') {
-      const doneRun = run
+      const performedRun = run
       run = null
-      showDone(doneRun, outcome.output)
+      listen(performedRun, outcome.output)
       return
     }
 
@@ -225,7 +225,12 @@ export function createPerformer({
   }
 
   async function perform(request: PerformRequest) {
-    run = { score: request.score, composer: request.composer, jobs: waitingJobs() }
+    run = {
+      score: request.score,
+      composer: request.composer,
+      jobs: jobsWith('waiting'),
+      listen: 'waiting',
+    }
     show({ kind: 'running', run })
 
     try {

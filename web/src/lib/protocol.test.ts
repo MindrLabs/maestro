@@ -11,18 +11,18 @@ import {
   composerChoices,
   interpretMessage,
   jobName,
+  jobsWith,
   readErrorDetail,
   socketUrl,
-  waitingJobs,
 } from './protocol.ts'
 
 describe('interpretMessage', () => {
   it('marks a started job as running and a completed job as done', () => {
-    const started = interpretMessage(waitingJobs(), 'Chopin', {
+    const started = interpretMessage(jobsWith('waiting'), 'Chopin', {
       type: 'job_event',
       data: { job_id: 'keep-piano-parts', event: 'started' },
     })
-    const finished = interpretMessage(waitingJobs(), 'Chopin', {
+    const finished = interpretMessage(jobsWith('waiting'), 'Chopin', {
       type: 'job_event',
       data: { job_id: 'perform', event: 'completed' },
     })
@@ -39,11 +39,14 @@ describe('interpretMessage', () => {
 
   it('ignores job events for unknown jobs and unrelated message types', () => {
     expect(
-      interpretMessage(waitingJobs(), 'Chopin', { type: 'job_event', data: { job_id: 'other' } }),
+      interpretMessage(jobsWith('waiting'), 'Chopin', {
+        type: 'job_event',
+        data: { job_id: 'other' },
+      }),
     ).toBeNull()
-    expect(interpretMessage(waitingJobs(), 'Chopin', { type: 'pong' })).toBeNull()
+    expect(interpretMessage(jobsWith('waiting'), 'Chopin', { type: 'pong' })).toBeNull()
     expect(
-      interpretMessage(waitingJobs(), 'Chopin', {
+      interpretMessage(jobsWith('waiting'), 'Chopin', {
         type: 'task_state',
         data: { status: 'processing' },
       }),
@@ -53,7 +56,7 @@ describe('interpretMessage', () => {
   it('reports completion with the raw output from task events and task states', () => {
     for (const type of ['task_event', 'task_state']) {
       expect(
-        interpretMessage(waitingJobs(), 'Chopin', {
+        interpretMessage(jobsWith('waiting'), 'Chopin', {
           type,
           data: { status: 'completed', output: 'TVRoZA==' },
         }),
@@ -93,10 +96,13 @@ describe('interpretMessage', () => {
 
   it('falls back to task messages when no job is running', () => {
     expect(
-      interpretMessage(waitingJobs(), 'Chopin', { type: 'task_state', data: { status: 'failed' } }),
+      interpretMessage(jobsWith('waiting'), 'Chopin', {
+        type: 'task_state',
+        data: { status: 'failed' },
+      }),
     ).toEqual({ kind: 'failed', detail: TASK_FAILURE_DETAIL })
     expect(
-      interpretMessage(waitingJobs(), 'Chopin', {
+      interpretMessage(jobsWith('waiting'), 'Chopin', {
         type: 'task_event',
         data: { status: 'cancelled' },
       }),

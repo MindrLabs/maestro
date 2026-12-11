@@ -20,14 +20,6 @@ const PANEL_LEADS: Record<PanelView['kind'], string> = {
   unreachable: '연주 서버에 연결하지 못했어요.',
 }
 
-function panelLead(view: PanelView): string {
-  if (view.kind === 'done' && view.audio.kind === 'rendering') {
-    return PANEL_LEADS.running
-  }
-
-  return PANEL_LEADS[view.kind]
-}
-
 interface PanelButtonProps {
   label: string
   disabled?: boolean
@@ -90,6 +82,7 @@ function RunningBody({ run }: { run: Run }) {
         {JOB_IDS.map((job) => (
           <JobRow key={job} name={jobName(job, run.composer)} status={run.jobs[job]} />
         ))}
+        <JobRow name="피아노 소리로 바꾸기" status={run.listen} />
       </ol>
       <p className="small panel-text">이 창을 닫지 마세요. 악보 길이에 따라 몇 분 걸려요.</p>
     </>
@@ -101,15 +94,7 @@ function AudioPlayer({ audio, stem }: { audio: AudioState; stem: string }) {
     return <Player key={audio.url} url={audio.url} levels={audio.levels} title={stem} />
   }
 
-  if (audio.kind === 'failed') {
-    return <p className="small panel-text result-player__error">{audio.detail}</p>
-  }
-
-  return (
-    <p className="small panel-text">
-      들어 볼 수 있게 피아노 소리로 바꾸고 있어요. 악보 길이에 따라 걸리는 시간이 달라요.
-    </p>
-  )
+  return <p className="small panel-text result-player__error">{audio.detail}</p>
 }
 
 interface DoneBodyProps {
@@ -188,7 +173,7 @@ export function Panel({ view, canPerform, onPerform, onAnotherScore }: PanelProp
     <aside className="pane pane--panel">
       <div className="panel-body">
         <p ref={leadRef} className="lead panel-text" tabIndex={-1} aria-live="polite">
-          {panelLead(view)}
+          {PANEL_LEADS[view.kind]}
         </p>
         <PanelBody view={view} onAnotherScore={onAnotherScore} />
       </div>
