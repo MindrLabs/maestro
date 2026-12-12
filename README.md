@@ -4,6 +4,8 @@
 
 A model-compose workflow and browser editor that play the piano parts of a MusicXML score as an expressive piano MIDI with VirtuosoNet and let you hear it in a grand piano sound.
 
+![Maestro demo](docs/demo.gif)
+
 ## Dependencies
 
 | Dependency | Version |
@@ -76,6 +78,20 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 | `NPM` | The `npm` that installs and starts the editor dev server. On Windows put `NPM=npm.cmd` in `.env`. | `npm` |
 | `PORT` | The port the HTTP API is served on. | `8080` |
 | `WEB_PORT` | The port of the hot-reloading editor dev server. | `5173` |
+
+## Pipeline
+
+```text
+keep-piano-parts (piano parts, else keyboard parts, else one melody part)
+  ↓
+perform (VirtuosoNet in the composer's style)
+  ↓
+MIDI
+  ↓
+piano-renderer (sfizz with Accurate-Salamander, then reverb)
+  ↓
+48 kHz WAV
+```
 
 ## Notes
 

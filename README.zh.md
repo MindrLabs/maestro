@@ -4,6 +4,8 @@
 
 这是一个 model-compose 工作流和浏览器编辑器，用 VirtuosoNet 把 MusicXML 乐谱中的钢琴声部演奏成富有表现力的钢琴 MIDI，并用三角钢琴的音色播放出来。
 
+![Maestro 演示](docs/demo.gif)
+
 ## 依赖
 
 | 依赖 | 版本 |
@@ -55,7 +57,7 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 
 | 输入字段 | 说明 | 工作流 | 可选 |
 | --- | --- | :---: | :---: |
-| `score` | `.musicxml`、`.mxl`、`.xml` 乐谱文件。只演奏其中的钢琴声部，没有时演奏键盘或旋律声部。 | `perform` | ✗ |
+| `score` | `.musicxml`、`.mxl`、`.xml` 乐谱文件。只演奏其中的钢琴声部，没有时演奏键盘声部或旋律声部。 | `perform` | ✗ |
 | `composer` | `Bach`、`Balakirev`、`Beethoven`、`Brahms`、`Chopin`、`Debussy`、`Glinka`、`Haydn`、`Liszt`、`Mozart`、`Prokofiev`、`Rachmaninoff`、`Ravel`、`Schubert`、`Schumann`、`Scriabin` 之一，默认值 `Chopin`。 | `perform` | ✓ |
 | `bool_pedal` | 开启后踏板只记录踩下或松开。默认值 `false`。 | `perform` | ✓ |
 | `midi` | 要转成钢琴声音的 MIDI 文件。 | `listen` | ✗ |
@@ -76,6 +78,20 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 | `NPM` | 安装并启动编辑器开发服务器的 `npm`。在 Windows 上要在 `.env` 里写上 `NPM=npm.cmd`。 | `npm` |
 | `PORT` | HTTP API 使用的端口。 | `8080` |
 | `WEB_PORT` | 热重载的编辑器开发服务器使用的端口。 | `5173` |
+
+## 流程
+
+```text
+keep-piano-parts（钢琴声部，没有时取键盘声部，再没有时取一条旋律声部）
+  ↓
+perform（按作曲家风格用 VirtuosoNet 演奏）
+  ↓
+MIDI
+  ↓
+piano-renderer（用 sfizz 和 Accurate-Salamander 演奏后加混响）
+  ↓
+48 kHz WAV
+```
 
 ## 注意事项
 

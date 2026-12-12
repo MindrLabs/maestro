@@ -4,6 +4,8 @@
 
 MusicXML 악보의 피아노 파트를 VirtuosoNet으로 표현력 있는 피아노 MIDI로 연주하고 그랜드 피아노 소리로 들려주는 model-compose 워크플로와 브라우저 에디터입니다.
 
+![Maestro 데모](docs/demo.gif)
+
 ## 의존성
 
 | 의존성 | 버전 |
@@ -55,7 +57,7 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 
 | 입력 필드 | 설명 | 워크플로 | 선택 |
 | --- | --- | :---: | :---: |
-| `score` | `.musicxml`·`.mxl`·`.xml` 악보 파일입니다. 피아노 파트만 남겨 연주하고 없으면 건반 악기나 멜로디 파트를 연주합니다. | `perform` | ✗ |
+| `score` | `.musicxml`·`.mxl`·`.xml` 악보 파일입니다. 피아노 파트만 남겨 연주하고 없으면 건반 악기 파트나 멜로디 파트를 연주합니다. | `perform` | ✗ |
 | `composer` | `Bach`·`Balakirev`·`Beethoven`·`Brahms`·`Chopin`·`Debussy`·`Glinka`·`Haydn`·`Liszt`·`Mozart`·`Prokofiev`·`Rachmaninoff`·`Ravel`·`Schubert`·`Schumann`·`Scriabin` 중 하나이고 기본값은 `Chopin`입니다. | `perform` | ✓ |
 | `bool_pedal` | 켜면 페달을 밟았는지 뗐는지만 기록합니다. 기본값은 `false`입니다. | `perform` | ✓ |
 | `midi` | 피아노 소리로 바꿀 MIDI 파일입니다. | `listen` | ✗ |
@@ -76,6 +78,20 @@ curl -X POST http://localhost:8080/api/workflows/runs \
 | `NPM` | 에디터 개발 서버를 설치하고 띄울 `npm`입니다. Windows에서는 `.env`에 `NPM=npm.cmd`를 적습니다. | `npm` |
 | `PORT` | HTTP API 포트입니다. | `8080` |
 | `WEB_PORT` | 핫 리로드되는 에디터 개발 서버 포트입니다. | `5173` |
+
+## 파이프라인
+
+```text
+keep-piano-parts(피아노 파트, 없으면 건반 악기 파트, 그것도 없으면 멜로디 파트 하나)
+  ↓
+perform(작곡가 스타일로 VirtuosoNet 연주)
+  ↓
+MIDI
+  ↓
+piano-renderer(sfizz와 Accurate-Salamander로 연주한 뒤 리버브)
+  ↓
+48 kHz WAV
+```
 
 ## 참고 사항
 
