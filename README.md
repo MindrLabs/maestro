@@ -95,6 +95,16 @@ piano-renderer (sfizz with Accurate-Salamander, then reverb)
 
 ## Notes
 
-- Follow the licenses of the scores and the soundbank you use.
+- The first listen downloads the soundbank from this repository's GitHub release and falls back to archive.org, and it checks the SHA-1 of the download either way.
 - When more requests than `VIRTUOSO_NET_MAX_CONCURRENT_COUNT` arrive together, model-compose runs the rest in turn.
 - The soundbank is unpacked samples and takes a lot of space, so delete `vendor/accurate-salamander/` yourself when you no longer need it.
+
+## License
+
+| Work | Author | License |
+| :---: | :---: | :---: |
+| Maestro | Mindr Labs | [MIT](LICENSE) |
+| [Accurate-Salamander](https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/) | Chisato Yamauchi | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) | Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+The soundbank is Accurate-Salamander, a remaster of the Salamander Grand Piano. Follow the licenses of the scores you use as well.

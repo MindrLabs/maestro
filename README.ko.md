@@ -95,6 +95,16 @@ piano-renderer(sfizz와 Accurate-Salamander로 연주한 뒤 리버브)
 
 ## 참고 사항
 
-- 악보와 사운드뱅크는 각각의 라이선스를 지켜 사용하세요.
+- 첫 listen은 사운드뱅크를 이 저장소의 GitHub 릴리스에서 받고 안 되면 archive.org에서 받으며 어느 쪽이든 받은 파일의 SHA-1을 확인합니다.
 - `VIRTUOSO_NET_MAX_CONCURRENT_COUNT`보다 많이 동시에 보낸 요청은 model-compose가 차례로 처리합니다.
 - 사운드뱅크는 압축을 푼 샘플이라 용량이 크므로 필요 없으면 `vendor/accurate-salamander/`를 직접 지우세요.
+
+## 라이선스
+
+| 저작물 | 저작자 | 라이선스 |
+| :---: | :---: | :---: |
+| Maestro | Mindr Labs | [MIT](LICENSE) |
+| [Accurate-Salamander](https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/) | Chisato Yamauchi | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) | Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+사운드뱅크는 Salamander Grand Piano를 리마스터한 Accurate-Salamander입니다. 사용하는 악보의 라이선스도 지켜 주세요.

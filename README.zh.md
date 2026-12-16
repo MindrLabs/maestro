@@ -95,6 +95,16 @@ piano-renderer（用 sfizz 和 Accurate-Salamander 演奏后加混响）
 
 ## 注意事项
 
-- 请遵守所用乐谱和音色库各自的许可协议。
+- 首次 listen 会从本仓库的 GitHub Release 下载音色库，失败时改从 archive.org 下载，无论哪种都会校验下载文件的 SHA-1。
 - 同时发来的请求超过 `VIRTUOSO_NET_MAX_CONCURRENT_COUNT` 时，多出的部分由 model-compose 依次处理。
 - 音色库是解压后的采样，占用空间很大，不需要时请自行删除 `vendor/accurate-salamander/`。
+
+## 许可协议
+
+| 作品 | 作者 | 许可协议 |
+| :---: | :---: | :---: |
+| Maestro | Mindr Labs | [MIT](LICENSE) |
+| [Accurate-Salamander](https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/) | Chisato Yamauchi | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) | Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+音色库是对 Salamander Grand Piano 重新母带处理的 Accurate-Salamander。也请遵守所用乐谱的许可协议。

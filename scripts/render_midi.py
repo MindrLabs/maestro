@@ -1,5 +1,7 @@
 import argparse
 import base64
+import hashlib
+import http.client
 import io
 import shutil
 import sys
@@ -8,16 +10,23 @@ import urllib.request
 import wave
 import zipfile
 from pathlib import Path
+from typing import BinaryIO
 
 import mido
 import numpy as np
 from pysfizz import _sfizz
 
-SOUNDBANK_URL = (
+SOUNDBANK_URLS = (
+    "https://github.com/MindrLabs/maestro/releases/download/"
+    "soundbank-accurate-salamander-v6.2e/"
+    "AccurateSalamanderGrandPianoV6.2e_48khz24bit_flac.zip",
     "https://archive.org/download/"
     "httpswww.ir.isas.jaxa.jpcyamauchaccuratesalamander/old/"
-    "AccurateSalamanderGrandPianoV6.2e_48khz24bit_flac.zip"
+    "AccurateSalamanderGrandPianoV6.2e_48khz24bit_flac.zip",
 )
+SOUNDBANK_SHA1 = "c071457844d47a780367f16cc6f7e0197bf3a062"
+DOWNLOAD_CHUNK_SIZE = 2**20
+DOWNLOAD_TIMEOUT = 60.0
 SOUNDBANK_PARTS = ("48khz24bit/", "sfz_live/", "README.txt")
 SFZ_NAME = "sfz_live/Accurate-SalamanderGrandPiano_flat.Recommended.sfz"
 
@@ -47,6 +56,40 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def copy_with_sha1(url: str, target: BinaryIO) -> str:
+    digest = hashlib.sha1()
+
+    with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT) as response:
+        while chunk := response.read(DOWNLOAD_CHUNK_SIZE):
+            digest.update(chunk)
+            target.write(chunk)
+
+    return digest.hexdigest()
+
+
+def fetch_archive(target: BinaryIO) -> None:
+    failures = []
+
+    for url in SOUNDBANK_URLS:
+        target.seek(0)
+        target.truncate()
+
+        try:
+            sha1 = copy_with_sha1(url, target)
+        except (OSError, http.client.HTTPException) as error:
+            failures.append(f"{url}: {error}")
+            continue
+
+        if sha1 == SOUNDBANK_SHA1:
+            return
+
+        failures.append(f"{url}: sha1 {sha1} is not {SOUNDBANK_SHA1}")
+
+    raise SystemExit(
+        "could not download the piano soundbank:\n" + "\n".join(failures)
+    )
+
+
 def fetch_soundbank(folder: Path) -> None:
     if folder.exists() and any(folder.iterdir()):
         raise SystemExit(
@@ -60,8 +103,7 @@ def fetch_soundbank(folder: Path) -> None:
 
     try:
         with tempfile.TemporaryFile() as download:
-            with urllib.request.urlopen(SOUNDBANK_URL) as response:
-                shutil.copyfileobj(response, download)
+            fetch_archive(download)
 
             with zipfile.ZipFile(download) as archive:
                 for name in archive.namelist():
